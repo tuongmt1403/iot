@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AI Camera Monitor</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { background: #121212; color: white; font-family: -apple-system, sans-serif; margin: 0; padding: 0; }
+        .app-bar { background: #1f1f1f; padding: 15px; text-align: center; font-size: 1.2rem; font-weight: bold; border-bottom: 1px solid #333; }
+        
+        .main-container { max-width: 600px; margin: 0 auto; padding: 10px; }
+        
+        .video-box { width: 100%; background: #000; border-radius: 12px; overflow: hidden; line-height: 0; box-shadow: 0 4px 15px rgba(0,0,0,0.5); }
+        .video-box img { width: 100%; height: auto; min-height: 200px; }
+        
+        .btn-group { display: flex; gap: 10px; margin: 20px 0; }
+        button { flex: 1; padding: 15px; border-radius: 10px; border: none; font-weight: bold; font-size: 1rem; cursor: pointer; transition: 0.2s; }
+        .btn-on { background: #ff9800; color: white; }
+        .btn-off { background: #333; color: white; border: 1px solid #444; }
+        button:active { transform: scale(0.95); opacity: 0.8; }
+
+        .history-title { padding: 10px 0; border-bottom: 1px solid #333; margin-bottom: 15px; color: #bbb; font-size: 0.9rem; }
+        .log-item { background: white; color: #333; padding: 15px; border-radius: 12px; margin-bottom: 10px; display: flex; align-items: center; animation: slideIn 0.3s ease-out; }
+        @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .icon { width: 40px; height: 40px; background: #ff9800; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-right: 15px; color: white; font-size: 20px; }
+        .log-info b { display: block; font-size: 1rem; }
+        .log-info small { color: #777; }
+    </style>
+</head>
+<body>
+    <div class="app-bar">Ranger 2C Monitor</div>
+    
+    <div class="main-container">
+        <div class="video-box">
+            <img id="stream-img" src="{{ url_for('video_feed') }}" alt="Camera Stream">
+        </div>
+
+        <div class="btn-group">
+            <button class="btn-on" onclick="setCam('on')">BẬT CAMERA</button>
+            <button class="btn-off" onclick="setCam('off')">TẮT CAMERA</button>
+        </div>
+
+        <div class="history-title">SỰ KIỆN GẦN ĐÂY</div>
+        <div id="log-container">
+            </div>
+    </div>
+
+    <script>
+        function setCam(status) {
+            fetch('/toggle_cam/' + status);
+            const img = document.getElementById('stream-img');
+            if(status === 'off') {
+                img.src = "https://via.placeholder.com/400x300/000000/FFFFFF?text=CAMERA+DA+TAT";
+            } else {
+                img.src = "{{ url_for('video_feed') }}";
+            }
+        }
+
+        function refreshLogs() {
+            fetch('/get_history')
+                .then(res => res.json())
+                .then(data => {
+                    let html = '';
+                    data.history.forEach(item => {
+                        let time = item.split('lúc ')[1];
+                        html += `
+                            <div class="log-item">
+                                <div class="icon">👤</div>
+                                <div class="log-info">
+                                    <b>Phát hiện người</b>
+                                    <small>${time}</small>
+                                </div>
+                            </div>`;
+                    });
+                    document.getElementById('log-container').innerHTML = html;
+                });
+        }
+        setInterval(refreshLogs, 3000);
+    </script>
+</body>
+</html>
